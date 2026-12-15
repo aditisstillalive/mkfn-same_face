@@ -9,58 +9,56 @@ import { join } from "node:path";
 const GATE_MAX_CHARS = 1000;
 
 // Face lock: concrete, checkable features of the example character.
+// Labelled fields, so the same block can be refilled for any other character.
 const FACE = {
   name: "Mara Quell, 34",
-  features: [
-    "long oval face",
-    "almond dark-brown eyes one eye-width apart",
-    "straight flat brows",
-    "narrow nose, small dorsal bump",
-    "thin top lip, full bottom",
-    "mole 1cm below left eye",
-    "freckles on nose bridge",
-    "widow's peak, black jaw-length bob",
+  fields: [
+    ["shape", "long oval, narrow jaw"],
+    ["eyes", "almond, dark brown, 1 eye apart"],
+    ["brows", "straight, flat"],
+    ["nose", "narrow, small bump"],
+    ["lips", "thin upper, full lower"],
+    ["skin", "matte, pores, nose freckles, mole 1cm under L eye"],
+    ["hair", "widow's peak, black jaw bob"],
   ],
 };
 
-const STYLE = "35mm film still, Portra 400 grain, palette teal/ochre/bone, no neon";
-const LIGHT = "key softbox camera-left 45° high 5600K; warm rim camera-right behind 3200K; 4:1 ratio";
+const STYLE = "35mm film still, Portra 400 grain, teal/ochre/bone palette";
+const LIGHT = "key softbox cam-left 45° high, 5600K; rim back-right 3200K; no fill; 4:1; blacks 5%";
 
 // Template slots with defaults; scenes override only these.
 const SLOTS: [string, string][] = [
-  ["POSE", "3/4 turn left"],
-  ["WARDROBE", "grey wool coat"],
-  ["CAMERA", "85mm f/2 chest-up eye level"],
-  ["SCENE", "rainy bus stop"],
+  ["POSE", "3/4 left"],
+  ["WARDROBE", "grey coat"],
+  ["CAMERA", "85mm chest-up"],
+  ["SCENE", "rain bus stop"],
 ];
 
 const SCENES: string[] = [
-  "POSE=reading a letter",
+  "POSE=reading letter",
   "WARDROBE=flour apron, SCENE=bakery dawn, CAMERA=50mm waist-up",
-  "POSE=laughing in profile, SCENE=rooftop night",
+  "POSE=laughing, L profile, SCENE=rooftop night",
 ];
 
-const CHECKS: string[] = [
-  "mole below LEFT eye",
-  "eye gap = one eye",
-  "brows straight",
-  "shadow falls right",
-  "rim warm, right edge",
-  "no colour outside palette",
-  "grain visible, skin not smoothed",
-  "5 fingers per hand",
+// Each check names what it guards and its pass condition; anything else is a fail.
+const CHECKS: [string, string][] = [
+  ["likeness", "mole under L eye, eye gap 1 eye, flat brows"],
+  ["light", "nose shadow right, warm rim right edge"],
+  ["palette", "teal/ochre/bone only"],
+  ["texture", "grain+pores, not plastic"],
+  ["hands", "5 fingers each"],
 ];
 
 function build(): string {
   const slotLine = SLOTS.map(([k, v]) => `[${k}=${v}]`).join(" ");
   return [
-    "SAME-FACE FORMULA. Fill slots; FACE, STYLE, LIGHT never change.",
-    `FACE (${FACE.name}): ${FACE.features.join("; ")}.`,
+    "LOCK: scenes swap slots only; FACE/STYLE/LIGHT verbatim; new character: refill FACE.",
+    `FACE (${FACE.name}): ` + FACE.fields.map(([k, v]) => `${k}: ${v}`).join("; ") + ".",
     `STYLE: ${STYLE}.`,
     `LIGHT: ${LIGHT}.`,
     `TEMPLATE: [FACE], ${slotLine}, [STYLE], [LIGHT].`,
     "SCENES: " + SCENES.map((s, i) => `${i + 1}) ${s}`).join(" "),
-    "CHECK, any fail = reroll: " + CHECKS.join("; ") + ".",
+    "CHECK, PASS only if: " + CHECKS.map(([k, v]) => `${k}: ${v}`).join("; ") + ". Else reroll.",
   ].join("\n");
 }
 
@@ -74,8 +72,8 @@ function verify(text: string): void {
 }
 
 const formula = build();
+if (process.env.FORMULA_REPORT) console.error(`${[...formula].length} chars\n${formula}`);
 verify(formula);
 const outDir = process.env.OUTPUT_DIR ?? "/output";
 mkdirSync(outDir, { recursive: true });
 writeFileSync(join(outDir, "entry.txt"), formula, "utf8");
-if (process.env.FORMULA_REPORT) console.error(`${[...formula].length} chars\n${formula}`);
