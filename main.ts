@@ -13,18 +13,18 @@ const GATE_MAX_CHARS = 1000;
 const FACE = {
   name: "Mara Quell, 34",
   fields: [
-    ["shape", "long oval, narrow jaw"],
+    ["shape", "long oval"],
     ["eyes", "almond, dark brown, 1 eye apart"],
     ["brows", "straight, flat"],
     ["nose", "narrow, small bump"],
     ["lips", "thin upper, full lower"],
-    ["skin", "matte, pores, nose freckles, mole 1cm under L eye"],
+    ["skin", "matte, pores, nose freckles, mole 1cm under her L eye"],
     ["hair", "widow's peak, black jaw bob"],
   ],
 };
 
 const STYLE = "35mm film still, Portra 400 grain, teal/ochre/bone palette";
-const LIGHT = "key softbox cam-left 45° high, 5600K; rim back-right 3200K; no fill; 4:1; blacks 5%";
+const LIGHT = "key softbox cam-left 45° high, 5600K; rim back-right 3200K; no fill; 4:1";
 
 // Template slots with defaults; scenes override only these.
 const SLOTS: [string, string][] = [
@@ -36,29 +36,30 @@ const SLOTS: [string, string][] = [
 
 const SCENES: string[] = [
   "POSE=reading letter",
-  "WARDROBE=flour apron, SCENE=bakery dawn, CAMERA=50mm waist-up",
-  "POSE=laughing, L profile, SCENE=rooftop night",
+  "WARDROBE=apron, SCENE=bakery dawn, CAMERA=50mm waist-up",
+  "POSE=laughing, L 3/4, SCENE=rooftop night",
 ];
 
 // Each check names what it guards and its pass condition; anything else is a fail.
 const CHECKS: [string, string][] = [
-  ["likeness", "mole under L eye, eye gap 1 eye, flat brows"],
-  ["light", "nose shadow right, warm rim right edge"],
-  ["palette", "teal/ochre/bone only"],
+  ["likeness", "every FACE field matches"],
+  ["eyes", "round pupils, aligned gaze"],
+  ["light (frame)", "catchlight upper-left, nose shadow right, warm right rim"],
+  ["palette", "teal/ochre/bone + natural skin"],
   ["texture", "grain+pores, not plastic"],
-  ["hands", "5 fingers each"],
+  ["hands", "5 fingers if shown"],
 ];
 
 function build(): string {
   const slotLine = SLOTS.map(([k, v]) => `[${k}=${v}]`).join(" ");
   return [
-    "LOCK: scenes swap slots only; FACE/STYLE/LIGHT verbatim; new character: refill FACE.",
+    "LOCK: slots vary; FACE/STYLE/LIGHT verbatim; new character: refill FACE.",
     `FACE (${FACE.name}): ` + FACE.fields.map(([k, v]) => `${k}: ${v}`).join("; ") + ".",
     `STYLE: ${STYLE}.`,
     `LIGHT: ${LIGHT}.`,
-    `TEMPLATE: [FACE], ${slotLine}, [STYLE], [LIGHT].`,
+    `TEMPLATE: [FACE] ${slotLine} [STYLE] [LIGHT]`,
     "SCENES: " + SCENES.map((s, i) => `${i + 1}) ${s}`).join(" "),
-    "CHECK, PASS only if: " + CHECKS.map(([k, v]) => `${k}: ${v}`).join("; ") + ". Else reroll.",
+    "CHECK (fail = reroll): " + CHECKS.map(([k, v]) => `${k}: ${v}`).join("; ") + ".",
   ].join("\n");
 }
 
